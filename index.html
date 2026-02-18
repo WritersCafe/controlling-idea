@@ -1,913 +1,142 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Controlling Idea Quest</title>
-  <style>
-    :root{
-      /* ====== ALIGNMENT (already tuned for YOUR image) ====== */
-      --ws-left: 35.5%;
-      --ws-top: 46.5%;
-      --ws-width: 28.6%;
-      --ws-height: 38.2%;
+<meta charset="UTF-8">
+<title>Controlling Idea Quest</title>
 
-      --panel-radius: 14px;
-      --shadow: 0 10px 30px rgba(0,0,0,.18);
-      --ink: #1f2937;
-      --muted: #6b7280;
-      --good: #16a34a;
-      --bad: #dc2626;
-      --accent: #db2777; /* Writer’s Café pink */
-      --accent2: #0ea5a4; /* teal */
-      --paper: rgba(255,255,255,.92);
-    }
+<style>
+body{
+margin:0;
+background:#f4f4f4;
+font-family:sans-serif;
+text-align:center;
+}
 
-    body{
-      margin:0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      background: #0b0f19;
-      color: var(--ink);
-      display:flex;
-      justify-content:center;
-      padding: 18px;
-    }
+/* MAIN IMAGE CONTAINER */
+.stage{
+position:relative;
+width:1400px;
+margin:auto;
+}
 
-    /* Responsive container with stable alignment */
-    .stage{
-      width: min(1100px, 98vw);
-      aspect-ratio: 4 / 3; /* matches the provided image closely */
-      position: relative;
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: var(--shadow);
-      background: #111827;
-      user-select: none;
-    }
+/* BACKGROUND IMAGE */
+.bg{
+width:100%;
+display:block;
+}
 
-    .backdrop{
-      position:absolute;
-      inset:0;
-      width:100%;
-      height:100%;
-      object-fit: cover;
-    }
+/* CLIPBOARD DROP ZONE */
+.clipboard{
+position:absolute;
+top:165px;
+left:360px;
+width:900px;
+height:520px;
+border-radius:20px;
+}
 
-    /* Workspace overlay on the clipboard */
-    .workspace{
-      position:absolute;
-      left: var(--ws-left);
-      top: var(--ws-top);
-      width: var(--ws-width);
-      height: var(--ws-height);
-      background: var(--paper);
-      border-radius: var(--panel-radius);
-      box-shadow: 0 6px 18px rgba(0,0,0,.15);
-      border: 2px solid rgba(0,0,0,.08);
-      padding: 10px;
-      display:flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+/* DROP TARGET */
+.dropzone{
+width:100%;
+height:100%;
+border:3px dashed rgba(0,0,0,.2);
+border-radius:20px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:20px;
+color:#555;
+}
 
-    .topbar{
-      display:flex;
-      align-items:center;
-      justify-content: space-between;
-      gap:8px;
-    }
+/* DRAG ITEMS */
+.draggable{
+display:inline-block;
+padding:12px 18px;
+background:#fff;
+border-radius:10px;
+border:2px solid #333;
+margin:10px;
+cursor:grab;
+}
 
-    .pill{
-      font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: rgba(219,39,119,.10);
-      border: 1px solid rgba(219,39,119,.25);
-      color: #9d174d;
-      font-weight: 800;
-      letter-spacing: .2px;
-      white-space: nowrap;
-    }
+/* BUTTONS */
+.controls{
+margin-top:20px;
+}
 
-    .btn{
-      border: 0;
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-weight: 800;
-      cursor: pointer;
-      background: #111827;
-      color: #fff;
-      font-size: 12px;
-    }
-    .btn.secondary{ background: rgba(14,165,164,.95); }
-    .btn.ghost{
-      background: transparent;
-      color: #111827;
-      border: 1px solid rgba(0,0,0,.15);
-    }
-    .btn:disabled{
-      opacity:.45;
-      cursor:not-allowed;
-    }
+button{
+padding:12px 24px;
+margin:10px;
+font-size:18px;
+border:none;
+border-radius:10px;
+background:#8b5e3c;
+color:white;
+cursor:pointer;
+}
 
-    .tabs{
-      display:flex;
-      gap:6px;
-      flex-wrap: wrap;
-    }
-    .tab{
-      flex: 1 1 auto;
-      min-width: 72px;
-      text-align:center;
-      padding: 7px 8px;
-      border-radius: 10px;
-      font-weight: 900;
-      font-size: 12px;
-      border: 1px solid rgba(0,0,0,.12);
-      background: rgba(255,255,255,.85);
-      cursor:pointer;
-    }
-    .tab.locked{
-      opacity:.45;
-      cursor:not-allowed;
-    }
-    .tab.active{
-      outline: 3px solid rgba(219,39,119,.35);
-    }
-
-    .panel{
-      flex: 1 1 auto;
-      overflow:auto;
-      border-radius: 12px;
-      border: 1px solid rgba(0,0,0,.10);
-      background: rgba(255,255,255,.75);
-      padding: 10px;
-    }
-
-    .h{
-      margin:0 0 6px 0;
-      font-size: 14px;
-      font-weight: 900;
-    }
-    .p{
-      margin:0 0 8px 0;
-      font-size: 12px;
-      line-height: 1.35;
-      color: var(--ink);
-    }
-    .muted{ color: var(--muted); }
-
-    .text-box{
-      background: rgba(255,255,255,.9);
-      border: 1px solid rgba(0,0,0,.14);
-      border-radius: 12px;
-      padding: 8px;
-      font-size: 12px;
-      line-height: 1.35;
-    }
-
-    .minirow{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-    .tag{
-      font-size: 11px;
-      font-weight: 900;
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: rgba(14,165,164,.10);
-      border: 1px solid rgba(14,165,164,.25);
-      color: #0f766e;
-      white-space: nowrap;
-    }
-
-    .chipbank{
-      display:flex;
-      gap:6px;
-      flex-wrap: wrap;
-      margin-top: 6px;
-    }
-    .chip{
-      padding: 6px 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(0,0,0,.18);
-      background: #fff;
-      font-size: 12px;
-      font-weight: 900;
-      cursor: pointer;
-    }
-    .chip.drag{
-      cursor: grab;
-    }
-    .chip.drag:active{ cursor: grabbing; }
-
-    .dropgrid{
-      display:grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .dropzone{
-      border-radius: 12px;
-      border: 2px dashed rgba(0,0,0,.25);
-      background: rgba(255,255,255,.65);
-      padding: 8px;
-      min-height: 38px;
-      display:flex;
-      align-items:center;
-      justify-content: space-between;
-      gap:8px;
-      font-size: 12px;
-    }
-    .dropzone.good{ border-color: rgba(22,163,74,.55); background: rgba(22,163,74,.08); }
-    .dropzone.bad{ border-color: rgba(220,38,38,.55); background: rgba(220,38,38,.08); }
-
-    .zoneLabel{ font-weight: 900; }
-    .slot{
-      flex: 1 1 auto;
-      border-radius: 10px;
-      padding: 6px 8px;
-      border: 1px solid rgba(0,0,0,.12);
-      background: rgba(255,255,255,.9);
-      min-height: 18px;
-    }
-
-    textarea{
-      width:100%;
-      min-height: 56px;
-      resize: vertical;
-      border-radius: 12px;
-      border: 1px solid rgba(0,0,0,.18);
-      padding: 8px;
-      font-size: 12px;
-      line-height: 1.35;
-      font-family: inherit;
-    }
-
-    .status{
-      margin-top: 8px;
-      border-radius: 12px;
-      padding: 8px;
-      font-size: 12px;
-      font-weight: 900;
-      border: 1px solid rgba(0,0,0,.12);
-      background: rgba(255,255,255,.75);
-    }
-    .status.good{ border-color: rgba(22,163,74,.35); background: rgba(22,163,74,.10); color: #14532d; }
-    .status.bad{ border-color: rgba(220,38,38,.35); background: rgba(220,38,38,.10); color: #7f1d1d; }
-
-    .divider{ height:1px; background: rgba(0,0,0,.10); margin: 10px 0; }
-
-    /* Modal (for quiz reminder) */
-    .modalWrap{
-      position:absolute;
-      inset:0;
-      background: rgba(0,0,0,.55);
-      display:none;
-      align-items:center;
-      justify-content:center;
-      padding: 14px;
-      z-index: 50;
-    }
-    .modal{
-      width: min(520px, 92vw);
-      background: rgba(255,255,255,.96);
-      border-radius: 16px;
-      border: 1px solid rgba(0,0,0,.15);
-      box-shadow: 0 18px 40px rgba(0,0,0,.28);
-      padding: 14px;
-    }
-
-    @media (max-width: 700px){
-      .workspace{
-        left: 30%;
-        top: 48%;
-        width: 40%;
-        height: 40%;
-      }
-      .tab{ font-size: 11px; }
-    }
-  </style>
+button:hover{
+background:#6d472f;
+}
+</style>
 </head>
 
 <body>
-  <div class="stage" id="stage">
-    <img class="backdrop" id="backdrop" alt="Controlling Idea Quest backdrop" />
 
-    <div class="modalWrap" id="modalWrap" role="dialog" aria-modal="true">
-      <div class="modal">
-        <p class="h" id="modalTitle">Canvas Quiz</p>
-        <p class="p" id="modalBody">
-          Your quiz lives in Canvas. Close this and click the Canvas quiz link in your module page.
-        </p>
-        <div class="minirow" style="justify-content:flex-end;">
-          <button class="btn" id="modalClose" type="button">Close</button>
-        </div>
-      </div>
-    </div>
+<div class="stage">
 
-    <div class="workspace" role="application" aria-label="Controlling Idea Activity">
-      <div class="topbar">
-        <div class="pill">Writer’s Café • STAAR Sprint</div>
-        <div class="minirow">
-          <button class="btn ghost" id="btnLang" type="button">EN ▸ ES</button>
-          <button class="btn secondary" id="btnSpeak" type="button">🔊 Read</button>
-        </div>
-      </div>
+<img src="controlling-idea-bg.png" class="bg">
 
-      <div class="tabs" aria-label="Tabs">
-        <div class="tab active" id="tabWatch" role="button" tabindex="0">WATCH</div>
-        <div class="tab locked" id="tabPractice" role="button" tabindex="-1" aria-disabled="true">PRACTICE</div>
-        <div class="tab locked" id="tabCheck" role="button" tabindex="-1" aria-disabled="true">CHECK</div>
-        <div class="tab locked" id="tabTutorial" role="button" tabindex="-1" aria-disabled="true">TUTORIAL</div>
-      </div>
+<div class="clipboard">
+<div class="dropzone" id="dropzone">
+Drop the controlling idea here
+</div>
+</div>
 
-      <div class="panel" id="panel"></div>
+</div>
 
-      <div class="minirow">
-        <span class="tag" id="progressTag">Step 1 of 4</span>
-        <button class="btn" id="btnReset" type="button">Reset</button>
-      </div>
-    </div>
-  </div>
+<h2>Choose the Controlling Idea:</h2>
+
+<div id="choices">
+<div class="draggable" draggable="true">Practicing daily improves performance.</div>
+<div class="draggable" draggable="true">Basketball is a popular sport.</div>
+<div class="draggable" draggable="true">Games can be fun to watch.</div>
+</div>
+
+<div class="controls">
+<button onclick="resetActivity()">Reset</button>
+
+<a href="#" target="_blank">
+<button>Ready to Take Quiz in Canvas</button>
+</a>
+
+</div>
 
 <script>
-(() => {
-  /* ==========================
-     ONE-STOP SETTINGS
-     - Put BOTH files in the same GitHub folder:
-       1) index.html  (this file)
-       2) Controlling Idea Quest challenge (1).png  (your image)
-  ========================== */
-
-  // Use URL-encoding so the filename can keep spaces and (1)
-  const BACKDROP_SRC = "Controlling%20Idea%20Quest%20challenge%20(1).png";
-
-  // Tutorial passcode (you can keep this forever)
-  const TEACHER_TUTORIAL_PASSCODE = "208";
-
-  const STRINGS = {
-    en: {
-      watchTitle: "Topic vs Controlling Idea",
-      watchBody:
-        "Topic = what it’s about. Controlling idea = what the author is saying about that topic. You will NOT move on until you show the difference.",
-      anchor:
-        "Anchor: Topic = what it’s about • Controlling idea = what the author is saying about it.",
-      watchBtn: "✅ I’m ready to try",
-      practiceTitle: "Practice: Build the Controlling Idea",
-      microTextLabel: "Micro Text",
-      microText:
-        "Many students practiced daily before the robotics competition. They studied past winning designs. They stayed after school to test their ideas. Their commitment helped them succeed.",
-      stepA: "A) Drag the BEST controlling idea into the box.",
-      stepB: "B) Click TWO details that support that controlling idea.",
-      ideaBank: "Idea Bank (drag one):",
-      correctIdea: "Dedication leads to success.",
-      distractor1: "Robotics is fun.",
-      distractor2: "Students practiced daily.",
-      dropHere: "Drop controlling idea here",
-      supportPrompt: "Click 2 supporting details:",
-      d1: "practiced daily",
-      d2: "studied past winning designs",
-      d3: "stayed after school to test ideas",
-      d4: "had a robotics competition",
-      typePrompt: "C) Rewrite the controlling idea in your own words (5–15 words), then LOCK it.",
-      lockBtn: "🔒 Lock My Thinking",
-      needsWork:
-        "Keep going: (1) correct controlling idea, (2) 2 correct supporting details, (3) 5–15 words.",
-      readyToLock:
-        "Ready to LOCK. (Your idea + evidence + explanation align.)",
-      lockedMsg:
-        "Locked! Screenshot your completed work and upload it to the Canvas assignment.",
-      screenshotChk: "I took a screenshot and uploaded it in Canvas.",
-      unlockCheck: "➡ Unlock CHECK tab",
-      checkTitle: "CHECK",
-      checkBody:
-        "Your quiz is in Canvas. Close the pop-up reminder and open the quiz from your Canvas module page. (No correct answers shown.)",
-      quizBtn: "Open Quiz Reminder",
-      tutorialTitle: "Tutorial (Passcode Locked)",
-      tutorialBody:
-        "If you missed the quiz, your teacher will give you a passcode. You’ll watch the doc-cam model, do a quick redo, then retry the quiz.",
-      passcodeLabel: "Passcode:",
-      unlockTutorial: "Unlock Tutorial",
-      wrongCode: "Incorrect code.",
-      tutUnlocked:
-        "Unlocked. Watch the model, then complete the redo below.",
-      doccamLabel: "Doc-cam model placeholder (teacher video goes here).",
-      redoText:
-        "Jamal ran extra laps after practice. He watched game footage at home. His effort improved his performance.",
-      redoQ: "Choose the best controlling idea:",
-      redoA: "Effort leads to improvement.",
-      redoB: "Jamal likes sports.",
-      redoC: "Game footage is important.",
-      redoBtn: "✅ Confirm (then retry quiz in Canvas)",
-      redoHint: "Pick the best IDEA (not the topic).",
-      resetConfirm: "Reset everything? This will clear your work.",
-      speakTip: "Reading aloud."
-    },
-    es: {
-      watchTitle: "Tema vs Idea Central",
-      watchBody:
-        "Tema = de qué trata. Idea central = qué dice el autor sobre ese tema. NO avanzas hasta mostrar la diferencia.",
-      anchor:
-        "Ancla: Tema = de qué trata • Idea central = qué dice el autor sobre ese tema.",
-      watchBtn: "✅ Estoy lista/o para intentar",
-      practiceTitle: "Práctica: Construye la Idea Central",
-      microTextLabel: "Texto corto",
-      microText:
-        "Muchos estudiantes practicaron diariamente antes de la competencia de robótica. Estudiaron diseños ganadores del pasado. Se quedaron después de clases para probar sus ideas. Su dedicación les ayudó a tener éxito.",
-      stepA: "A) Arrastra la MEJOR idea central al recuadro.",
-      stepB: "B) Haz clic en DOS detalles que apoyen esa idea central.",
-      ideaBank: "Banco de ideas (arrastra una):",
-      correctIdea: "La dedicación lleva al éxito.",
-      distractor1: "La robótica es divertida.",
-      distractor2: "Los estudiantes practicaron diariamente.",
-      dropHere: "Suelta la idea central aquí",
-      supportPrompt: "Haz clic en 2 detalles que apoyan:",
-      d1: "practicaron diariamente",
-      d2: "estudiaron diseños ganadores",
-      d3: "se quedaron después de clases para probar ideas",
-      d4: "hubo una competencia de robótica",
-      typePrompt: "C) Reescribe la idea central (5–15 palabras) y BLOQUÉALA.",
-      lockBtn: "🔒 Bloquear mi pensamiento",
-      needsWork:
-        "Sigue: (1) idea central correcta, (2) 2 detalles correctos, (3) 5–15 palabras.",
-      readyToLock:
-        "Listo para BLOQUEAR. (Idea + evidencia + explicación alineadas.)",
-      lockedMsg:
-        "¡Bloqueado! Toma una captura y súbela a la tarea de Canvas.",
-      screenshotChk: "Tomé captura y la subí en Canvas.",
-      unlockCheck: "➡ Desbloquear CHECK",
-      checkTitle: "CHECK",
-      checkBody:
-        "Tu quiz está en Canvas. Cierra el recordatorio y abre el quiz desde tu módulo en Canvas. (Sin respuestas correctas.)",
-      quizBtn: "Abrir recordatorio del quiz",
-      tutorialTitle: "Tutorial (Bloqueado con código)",
-      tutorialBody:
-        "Si fallaste el quiz, tu maestra te dará un código. Verás el modelo, harás un mini-reintento y luego reintentas el quiz.",
-      passcodeLabel: "Código:",
-      unlockTutorial: "Desbloquear Tutorial",
-      wrongCode: "Código incorrecto.",
-      tutUnlocked:
-        "Desbloqueado. Mira el modelo y completa el mini-reintento abajo.",
-      doccamLabel: "Espacio para video (modelo con cámara).",
-      redoText:
-        "Jamal corrió vueltas extra después del entrenamiento. Vio videos del juego en casa. Su esfuerzo mejoró su rendimiento.",
-      redoQ: "Elige la mejor idea central:",
-      redoA: "El esfuerzo lleva a mejorar.",
-      redoB: "A Jamal le gustan los deportes.",
-      redoC: "Los videos del juego son importantes.",
-      redoBtn: "✅ Confirmar (luego reintenta el quiz en Canvas)",
-      redoHint: "Elige la IDEA (no el tema).",
-      resetConfirm: "¿Reiniciar todo? Esto borrará tu trabajo.",
-      speakTip: "Leyendo en voz alta."
-    }
-  };
-
-  const state = {
-    lang: "en",
-    watchReady: false,
-    placedIdeaCorrect: false,
-    supportClicks: new Set(),
-    locked: false,
-    screenshotConfirmed: false,
-    practiceComplete: false
-  };
-
-  const backdrop = document.getElementById("backdrop");
-  const panel = document.getElementById("panel");
-  const progressTag = document.getElementById("progressTag");
-
-  const tabWatch = document.getElementById("tabWatch");
-  const tabPractice = document.getElementById("tabPractice");
-  const tabCheck = document.getElementById("tabCheck");
-  const tabTutorial = document.getElementById("tabTutorial");
-
-  const btnLang = document.getElementById("btnLang");
-  const btnSpeak = document.getElementById("btnSpeak");
-  const btnReset = document.getElementById("btnReset");
-
-  const modalWrap = document.getElementById("modalWrap");
-  const modalTitle = document.getElementById("modalTitle");
-  const modalBody = document.getElementById("modalBody");
-  const modalClose = document.getElementById("modalClose");
-
-  backdrop.src = BACKDROP_SRC;
-
-  const t = (k) => STRINGS[state.lang][k];
-
-  function setActiveTab(activeEl){
-    [tabWatch, tabPractice, tabCheck, tabTutorial].forEach(el => el.classList.remove("active"));
-    activeEl.classList.add("active");
-  }
-
-  function lockTab(tabEl, isLocked){
-    tabEl.classList.toggle("locked", isLocked);
-    tabEl.setAttribute("aria-disabled", isLocked ? "true" : "false");
-    tabEl.tabIndex = isLocked ? -1 : 0;
-  }
-
-  function updateProgress(){
-    if (!state.watchReady) progressTag.textContent = "Step 1 of 4";
-    else if (!state.practiceComplete) progressTag.textContent = "Step 2 of 4";
-    else if (!state.screenshotConfirmed) progressTag.textContent = "Step 3 of 4";
-    else progressTag.textContent = "Step 4 of 4";
-  }
-
-  function speak(text){
-    try{
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = state.lang === "es" ? "es-US" : "en-US";
-      u.rate = 1.0;
-      u.pitch = 1.0;
-      window.speechSynthesis.speak(u);
-    } catch(e){}
-  }
-
-  function wordCount(str){
-    return str.trim().split(/\s+/).filter(Boolean).length;
-  }
-
-  function openModal(title, body){
-    modalTitle.textContent = title;
-    modalBody.textContent = body;
-    modalWrap.style.display = "flex";
-  }
-  function closeModal(){ modalWrap.style.display = "none"; }
-  modalClose.onclick = closeModal;
-  modalWrap.addEventListener("click", (e) => { if (e.target === modalWrap) closeModal(); });
-
-  function renderWatch(){
-    setActiveTab(tabWatch);
-    panel.innerHTML = `
-      <p class="h">${t("watchTitle")}</p>
-      <p class="p">${t("watchBody")}</p>
-      <div class="text-box">
-        <p class="p" style="margin:0;"><b>${t("anchor")}</b></p>
-      </div>
-      <div class="divider"></div>
-      <button class="btn secondary" id="watchReadyBtn" type="button">${t("watchBtn")}</button>
-      <div class="status ${state.watchReady ? "good" : ""}" style="margin-top:10px;">
-        ${state.watchReady
-          ? (state.lang==="es" ? "Listo. PRACTICE desbloqueado." : "Ready. PRACTICE unlocked.")
-          : (state.lang==="es" ? "Mira/escucha y luego marca listo." : "Watch/listen, then mark ready.")}
-      </div>
-    `;
-
-    document.getElementById("watchReadyBtn").onclick = () => {
-      state.watchReady = true;
-      lockTab(tabPractice, false);
-      updateProgress();
-      renderPractice();
-    };
-
-    updateProgress();
-  }
-
-  function renderPractice(){
-    setActiveTab(tabPractice);
-
-    panel.innerHTML = `
-      <p class="h">${t("practiceTitle")}</p>
-
-      <div class="text-box">
-        <div class="minirow" style="justify-content:space-between;">
-          <span class="tag">${t("microTextLabel")}</span>
-          <span class="muted" style="font-size:11px;">${state.lang==="es" ? "Lectura rápida" : "Quick read"}</span>
-        </div>
-        <p class="p" style="margin-top:6px;">${t("microText")}</p>
-      </div>
-
-      <div class="divider"></div>
-
-      <p class="p"><b>${t("stepA")}</b></p>
-      <p class="p muted">${t("ideaBank")}</p>
-
-      <div class="chipbank" id="ideaBank">
-        <div class="chip drag" draggable="true" data-correct="1">${t("correctIdea")}</div>
-        <div class="chip drag" draggable="true" data-correct="0">${t("distractor1")}</div>
-        <div class="chip drag" draggable="true" data-correct="0">${t("distractor2")}</div>
-      </div>
-
-      <div class="dropgrid">
-        <div class="dropzone" id="ideaDrop" aria-label="Idea drop zone">
-          <span class="zoneLabel">🧩</span>
-          <div class="slot" id="ideaSlot">${t("dropHere")}</div>
-        </div>
-      </div>
-
-      <div class="divider"></div>
-
-      <p class="p"><b>${t("stepB")}</b></p>
-      <p class="p muted">${t("supportPrompt")}</p>
-
-      <div class="chipbank" id="detailBank">
-        <div class="chip" data-id="d1" data-correct="1">${t("d1")}</div>
-        <div class="chip" data-id="d2" data-correct="1">${t("d2")}</div>
-        <div class="chip" data-id="d3" data-correct="1">${t("d3")}</div>
-        <div class="chip" data-id="d4" data-correct="0">${t("d4")}</div>
-      </div>
-
-      <div class="divider"></div>
-
-      <p class="p"><b>${t("typePrompt")}</b></p>
-      <textarea id="studentIdea" placeholder="${state.lang==="es" ? "Escribe aquí..." : "Type here..."}"></textarea>
-
-      <div class="minirow" style="justify-content:space-between;">
-        <span class="muted" id="wc">0/15</span>
-        <button class="btn secondary" id="lockBtn" type="button" disabled>${t("lockBtn")}</button>
-      </div>
-
-      <div class="status" id="statusBox">${t("needsWork")}</div>
-
-      <div id="afterLock" style="display:none;">
-        <div class="divider"></div>
-        <label class="p" style="display:flex; gap:8px; align-items:flex-start;">
-          <input type="checkbox" id="ssChk"/>
-          <span>${t("screenshotChk")}</span>
-        </label>
-        <button class="btn" id="unlockCheckBtn" type="button" disabled>${t("unlockCheck")}</button>
-      </div>
-    `;
-
-    const ideaDrop = document.getElementById("ideaDrop");
-    const ideaSlot = document.getElementById("ideaSlot");
-    const statusBox = document.getElementById("statusBox");
-    const lockBtn = document.getElementById("lockBtn");
-    const studentIdea = document.getElementById("studentIdea");
-    const wc = document.getElementById("wc");
-
-    // Drag logic
-    document.querySelectorAll(".chip.drag").forEach(chip => {
-      chip.addEventListener("dragstart", (e) => {
-        e.dataTransfer.setData("text/plain", chip.textContent);
-        e.dataTransfer.setData("correct", chip.dataset.correct);
-      });
-    });
-
-    ideaDrop.addEventListener("dragover", (e) => e.preventDefault());
-    ideaDrop.addEventListener("drop", (e) => {
-      e.preventDefault();
-      const text = e.dataTransfer.getData("text/plain");
-      const correct = e.dataTransfer.getData("correct") === "1";
-      state.placedIdeaCorrect = correct;
-      ideaSlot.textContent = text;
-
-      ideaDrop.classList.remove("good","bad");
-      ideaDrop.classList.add(correct ? "good" : "bad");
-
-      refreshEligibility();
-    });
-
-    // Detail clicks (max 2)
-    document.querySelectorAll("#detailBank .chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        const id = chip.dataset.id;
-        if (state.supportClicks.has(id)) {
-          state.supportClicks.delete(id);
-          chip.style.outline = "";
-          chip.style.transform = "";
-        } else {
-          if (state.supportClicks.size >= 2) return;
-          state.supportClicks.add(id);
-          chip.style.outline = "3px solid rgba(14,165,164,.35)";
-          chip.style.transform = "translateY(-1px)";
-        }
-        refreshEligibility();
-      });
-    });
-
-    studentIdea.addEventListener("input", () => {
-      const n = wordCount(studentIdea.value);
-      wc.textContent = `${Math.min(n,999)}/15`;
-      wc.style.color = n > 15 ? "var(--bad)" : "var(--muted)";
-      refreshEligibility();
-    });
-
-    function refreshEligibility(){
-      if (state.locked) return;
-
-      const picked = Array.from(state.supportClicks);
-      const correctPicked = picked.filter(id => document.querySelector(`[data-id="${id}"]`)?.dataset.correct === "1").length;
-      const detailsOK = (picked.length === 2 && correctPicked === 2);
-
-      const n = wordCount(studentIdea.value);
-      const typedOK = (n >= 5 && n <= 15);
-
-      const eligible = state.placedIdeaCorrect && detailsOK && typedOK;
-
-      lockBtn.disabled = !eligible;
-      statusBox.className = "status " + (eligible ? "good" : "");
-      statusBox.textContent = eligible ? t("readyToLock") : t("needsWork");
-    }
-
-    lockBtn.onclick = () => {
-      state.locked = true;
-      state.practiceComplete = true;
-
-      // Lock UI
-      studentIdea.disabled = true;
-      lockBtn.disabled = true;
-
-      statusBox.className = "status good";
-      statusBox.textContent = t("lockedMsg");
-
-      // Show screenshot gate
-      const afterLock = document.getElementById("afterLock");
-      afterLock.style.display = "block";
-
-      const ssChk = document.getElementById("ssChk");
-      const unlockCheckBtn = document.getElementById("unlockCheckBtn");
-
-      ssChk.addEventListener("change", () => {
-        state.screenshotConfirmed = ssChk.checked;
-        unlockCheckBtn.disabled = !state.screenshotConfirmed;
-        updateProgress();
-      });
-
-      unlockCheckBtn.onclick = () => {
-        lockTab(tabCheck, false);
-        lockTab(tabTutorial, false); // teacher still controls passcode
-        renderCheck();
-      };
-
-      updateProgress();
-    };
-
-    updateProgress();
-  }
-
-  function renderCheck(){
-    setActiveTab(tabCheck);
-    panel.innerHTML = `
-      <p class="h">${t("checkTitle")}</p>
-      <p class="p">${t("checkBody")}</p>
-      <div class="divider"></div>
-      <button class="btn secondary" id="quizBtn" type="button">${t("quizBtn")}</button>
-      <div class="status" style="margin-top:10px;">
-        ${state.lang==="es"
-          ? "Si no pasas el quiz, tu maestra te dará el código para TUTORIAL."
-          : "If you don’t pass the quiz, your teacher will give you the code for TUTORIAL."}
-      </div>
-    `;
-
-    document.getElementById("quizBtn").onclick = () => {
-      openModal(
-        state.lang==="es" ? "Quiz en Canvas" : "Canvas Quiz",
-        state.lang==="es"
-          ? "Cierra esto. Luego abre el enlace del quiz en tu MÓDULO de Canvas. (Tu maestra ve tus datos de inmediato.)"
-          : "Close this. Then open the quiz link in your Canvas MODULE page. (Your teacher sees your data instantly.)"
-      );
-    };
-
-    updateProgress();
-  }
-
-  function renderTutorial(){
-    setActiveTab(tabTutorial);
-    panel.innerHTML = `
-      <p class="h">${t("tutorialTitle")}</p>
-      <p class="p">${t("tutorialBody")}</p>
-
-      <div class="divider"></div>
-
-      <div class="minirow">
-        <label class="p" style="margin:0;"><b>${t("passcodeLabel")}</b></label>
-        <input id="codeInput" inputmode="numeric" style="
-          flex:1 1 auto; min-width:120px;
-          padding:8px; border-radius:12px; border:1px solid rgba(0,0,0,.18);
-          font-weight:900;
-        " placeholder="${state.lang==="es" ? "Ingresa código" : "Enter code"}" />
-        <button class="btn secondary" id="unlockTutBtn" type="button">${t("unlockTutorial")}</button>
-      </div>
-
-      <div id="tutArea" style="display:none;">
-        <div class="divider"></div>
-        <div class="status good">${t("tutUnlocked")}</div>
-
-        <div class="divider"></div>
-        <div class="text-box">
-          <p class="p" style="margin:0;"><b>${t("doccamLabel")}</b><br>
-          <span class="muted">${state.lang==="es"
-            ? "Aquí es donde tú (Ms. Mays) pones tu video modelando el MISMO texto. (Doc-cam.)"
-            : "This is where you (Ms. Mays) place your doc-cam model of the SAME text students already saw."}</span></p>
-        </div>
-
-        <div class="divider"></div>
-        <p class="p"><b>${state.lang==="es" ? "Mini texto nuevo:" : "New mini text:"}</b></p>
-        <div class="text-box"><p class="p" style="margin:0;">${t("redoText")}</p></div>
-
-        <div class="divider"></div>
-        <p class="p"><b>${t("redoQ")}</b> <span class="muted">(${t("redoHint")})</span></p>
-
-        <div class="chipbank" id="redoChoices">
-          <div class="chip" data-correct="1">${t("redoA")}</div>
-          <div class="chip" data-correct="0">${t("redoB")}</div>
-          <div class="chip" data-correct="0">${t("redoC")}</div>
-        </div>
-
-        <button class="btn" id="redoBtn" type="button" disabled style="margin-top:8px;">
-          ${t("redoBtn")}
-        </button>
-
-        <div class="status" id="redoStatus" style="margin-top:8px;">
-          ${state.lang==="es" ? "Elige la respuesta correcta para continuar." : "Pick the correct answer to continue."}
-        </div>
-      </div>
-    `;
-
-    const unlockTutBtn = document.getElementById("unlockTutBtn");
-    const codeInput = document.getElementById("codeInput");
-    const tutArea = document.getElementById("tutArea");
-
-    unlockTutBtn.onclick = () => {
-      if (codeInput.value.trim() === TEACHER_TUTORIAL_PASSCODE){
-        tutArea.style.display = "block";
-        wireRedo();
-      } else {
-        alert(t("wrongCode"));
-      }
-    };
-
-    function wireRedo(){
-      const redoChoices = document.getElementById("redoChoices");
-      const redoBtn = document.getElementById("redoBtn");
-      const redoStatus = document.getElementById("redoStatus");
-
-      let pickedCorrect = false;
-
-      Array.from(redoChoices.children).forEach(chip => {
-        chip.addEventListener("click", () => {
-          Array.from(redoChoices.children).forEach(c => c.style.outline = "");
-          chip.style.outline = "3px solid rgba(14,165,164,.35)";
-          pickedCorrect = chip.dataset.correct === "1";
-
-          redoBtn.disabled = !pickedCorrect;
-
-          redoStatus.className = "status " + (pickedCorrect ? "good" : "bad");
-          redoStatus.textContent = pickedCorrect
-            ? (state.lang==="es" ? "Correcto. Ahora reintenta el quiz en Canvas." : "Correct. Now retry the quiz in Canvas.")
-            : (state.lang==="es" ? "Eso suena más como tema o detalle. Intenta otra vez." : "That’s more like a topic/detail. Try again.");
-        });
-      });
-
-      redoBtn.onclick = () => {
-        openModal(
-          state.lang==="es" ? "Reintento del Quiz" : "Quiz Retry",
-          state.lang==="es"
-            ? "Ahora regresa a Canvas y reintenta el quiz."
-            : "Now go back to Canvas and retry the quiz."
-        );
-      };
-    }
-
-    updateProgress();
-  }
-
-  // Tab clicks
-  tabWatch.onclick = () => renderWatch();
-  tabPractice.onclick = () => { if (!tabPractice.classList.contains("locked")) renderPractice(); };
-  tabCheck.onclick = () => { if (!tabCheck.classList.contains("locked")) renderCheck(); };
-  tabTutorial.onclick = () => { if (!tabTutorial.classList.contains("locked")) renderTutorial(); };
-
-  // Language toggle
-  btnLang.onclick = () => {
-    state.lang = (state.lang === "en") ? "es" : "en";
-    if (tabWatch.classList.contains("active")) renderWatch();
-    else if (tabPractice.classList.contains("active")) renderPractice();
-    else if (tabCheck.classList.contains("active")) renderCheck();
-    else if (tabTutorial.classList.contains("active")) renderTutorial();
-  };
-
-  // TTS
-  btnSpeak.onclick = () => {
-    const text = panel.innerText.replace(/\s+/g," ").trim();
-    speak(text);
-  };
-
-  // Reset
-  btnReset.onclick = () => {
-    if (!confirm(t("resetConfirm"))) return;
-
-    state.watchReady = false;
-    state.placedIdeaCorrect = false;
-    state.supportClicks = new Set();
-    state.locked = false;
-    state.screenshotConfirmed = false;
-    state.practiceComplete = false;
-
-    lockTab(tabPractice, true);
-    lockTab(tabCheck, true);
-    lockTab(tabTutorial, true);
-
-    renderWatch();
-  };
-
-  // Initial locks
-  lockTab(tabPractice, true);
-  lockTab(tabCheck, true);
-  lockTab(tabTutorial, true);
-
-  // Start
-  renderWatch();
-})();
+let dragged;
+
+document.querySelectorAll(".draggable").forEach(el=>{
+el.addEventListener("dragstart",e=>{
+dragged=e.target;
+});
+});
+
+const dropzone=document.getElementById("dropzone");
+
+dropzone.addEventListener("dragover",e=>{
+e.preventDefault();
+});
+
+dropzone.addEventListener("drop",e=>{
+e.preventDefault();
+dropzone.innerHTML="";
+dropzone.appendChild(dragged);
+});
+
+function resetActivity(){
+location.reload();
+}
 </script>
+
 </body>
 </html>
